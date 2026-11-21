@@ -6,6 +6,7 @@ import PlanProtectedRoute from "../../components/PlanProtectedRoute"
 import AppLayout from "../../components/AppLayout"
 import { supabase } from "../../lib/supabase"
 import { getAccountAuthUser } from "../../lib/access-session"
+import { planQuotaErrorMessage } from "../../lib/plan-quota"
 import FluxoCaixaChart from "../../components/financeiro/FluxoCaixaChart"
 import DespesasDonut from "../../components/financeiro/DespesasDonut"
 import GibaSelect from "../../components/GibaSelect"
@@ -635,7 +636,7 @@ export default function FinanceiroPage() {
 
     if (error) {
       console.error("[v0] Erro ao salvar movimentação:", error)
-      alert("Erro ao salvar movimentação.")
+      alert(planQuotaErrorMessage(error, "Erro ao salvar movimentação."))
       setSalvando(false)
       return
     }

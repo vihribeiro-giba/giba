@@ -1,4 +1,5 @@
 import { supabase } from "../supabase";
+import { isMissingArchivedAtColumn } from "../database-compat";
 import { getAccountAuthUser } from "../access-session";
 import type { Proposal, ProposalDraft, ProposalTemplate } from "./types";
 
@@ -9,7 +10,11 @@ export async function getCurrentUser() {
 }
 
 export async function listProposals(userId: string) {
-  const { data, error } = await supabase.from("proposals").select("*").eq("user_id", userId).order("updated_at", { ascending: false });
+  let result = await supabase.from("proposals").select("*").eq("user_id", userId).is("archived_at", null).order("updated_at", { ascending: false });
+  if (isMissingArchivedAtColumn(result.error)) {
+    result = await supabase.from("proposals").select("*").eq("user_id", userId).order("updated_at", { ascending: false });
+  }
+  const { data, error } = result;
   if (error) throw error;
   return (data || []) as Proposal[];
 }

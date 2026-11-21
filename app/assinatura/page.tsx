@@ -14,8 +14,8 @@ import {
 import AppLayout from "../../components/AppLayout";
 import ProtectedRoute from "../../components/ProtectedRoute";
 import WhatsAppMessageModal from "../../components/whatsapp/WhatsAppMessageModal";
+import RetentionTrash from "../../components/subscription/RetentionTrash";
 import { supabase } from "../../lib/supabase";
-import { FREE_TRIAL_DAYS } from "../../lib/trial";
 
 type Assinatura = {
   id: string;
@@ -44,44 +44,41 @@ const planosComerciais: PlanoComercial[] = [
   {
     id: "essencial",
     nome: "Essencial",
-    preco: "R$ 109,90",
-    descricao: "Para organizar agenda, clientes, contratos e financeiro com clareza.",
+    preco: "Grátis",
+    descricao: "Todos os módulos para começar, com limites mensais e rotação segura dos dados.",
     recursos: [
-      "Dashboard",
-      "Clientes",
-      "Agenda",
-      "Financeiro",
-      "Formatos",
-      "Contratos",
-      "Modelos de Contrato",
-      "Configurações",
-      "Assinatura",
+      "Todos os módulos da Plataforma GIBA",
+      "10 eventos e 10 contratos por mês",
+      "30 clientes, 10 propostas e CRM com 10 cadastros",
+      "1 colaborador, 2 formatos e 1 produção",
+      "Financeiro até R$ 30 mil por mês",
+      "Lixeira com recuperação por 30 dias",
     ],
   },
   {
     id: "profissional",
     nome: "Profissional",
-    preco: "R$ 209,90",
-    descricao: "O plano mais completo para artistas, bandas e equipes em crescimento.",
+    preco: "R$ 299,90",
+    descricao: "Acesso completo e ilimitado para artistas, bandas e equipes em crescimento.",
     destaque: true,
     recursos: [
-      "Tudo do Essencial",
-      "Relatórios",
-      "Calculadora de Show",
-      "Colaboradores",
-      "Agenda do Colaborador",
+      "Todos os módulos sem limites",
+      "Eventos, clientes e contratos ilimitados",
+      "CRM, propostas e produção ilimitados",
+      "Equipe, financeiro e relatórios ilimitados",
     ],
   },
   {
     id: "expertise",
     nome: "Expertise",
-    preco: "R$ 359,90",
-    descricao: "Para operações maiores, CRM comercial e recursos avançados.",
+    preco: "R$ 599,90",
+    descricao: "Plataforma ilimitada com consultoria e gestão acompanhada pela equipe GIBA.",
     recursos: [
-      "Tudo do Profissional",
-      "CRM",
-      "Módulos Avançados",
-      "Automações Futuras",
+      "Tudo do Profissional, sem limites",
+      "Consultoria especializada GIBA",
+      "Gestor dedicado da plataforma",
+      "Acesso separado, seguro e auditável",
+      "Suporte prioritário",
     ],
   },
 ];
@@ -157,7 +154,7 @@ export default function AssinaturaPage() {
 
   function nomePlano(plano?: string) {
     if (!plano) return "Sem Plano";
-    if (plano === "teste") return `Teste Grátis (${FREE_TRIAL_DAYS} Dias)`;
+    if (plano === "teste") return "Essencial";
     if (plano === "essencial") return "Essencial";
     if (plano === "profissional") return "Profissional";
     if (plano === "expertise") return "Expertise";
@@ -188,6 +185,11 @@ export default function AssinaturaPage() {
   async function assinarPlano(plano: PlanoId) {
     if (contaMaster) {
       setFeedback("Conta master não contrata planos pelo checkout.");
+      return;
+    }
+
+    if (plano === "essencial") {
+      setFeedback("O Essencial é gratuito. Para voltar de um plano pago, fale com o suporte para cancelar a cobrança recorrente com segurança.");
       return;
     }
 
@@ -404,6 +406,8 @@ export default function AssinaturaPage() {
             )}
           </section>
 
+          {(planoAtual === "essencial" || planoAtual === "teste") && <RetentionTrash />}
+
           {!contaMaster && (
             <section>
               <div className="mb-5 flex items-end justify-between gap-4">
@@ -457,9 +461,9 @@ export default function AssinaturaPage() {
                         <strong className="text-4xl font-black text-white">
                           {plano.preco}
                         </strong>
-                        <span className="pb-1 text-sm font-bold text-slate-400">
-                          /mês
-                        </span>
+                        {plano.id !== "essencial" && (
+                          <span className="pb-1 text-sm font-bold text-slate-400">/mês</span>
+                        )}
                       </div>
 
                       <button
@@ -468,7 +472,7 @@ export default function AssinaturaPage() {
                         onClick={() => assinarPlano(plano.id)}
                         className="mb-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-sky-500 text-sm font-black text-white shadow-[0_18px_36px_rgba(139,53,255,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-65"
                       >
-                        <CreditCard size={18} />
+                        {plano.id === "essencial" ? <ShieldCheck size={18} /> : <CreditCard size={18} />}
                         {processandoPlano === plano.id
                           ? "Gerando Checkout..."
                           : acaoPlano(plano)}
@@ -504,7 +508,7 @@ export default function AssinaturaPage() {
                   Pagamento Seguro pelo Mercado Pago
                 </h2>
                 <p className="mt-2 max-w-4xl text-sm leading-7 text-slate-300">
-                  O GIBA salva o plano como pendente, redireciona para o checkout e só atualiza o acesso quando o webhook confirmar a aprovação. Assim, o teste grátis de {FREE_TRIAL_DAYS} dias ou o plano atual não é removido antes da confirmação.
+                  O Essencial continua ativo gratuitamente. Ao contratar Profissional ou Expertise, o GIBA mantém o acesso atual enquanto o pagamento está pendente e só libera o novo plano após a confirmação do webhook.
                 </p>
               </div>
             </div>
@@ -544,7 +548,7 @@ function formatarStatus(status?: string | null) {
 function obterStatusInfo(status?: string, plano?: string) {
   if (plano === "teste") {
     return {
-      label: `Teste Grátis - ${FREE_TRIAL_DAYS} Dias`,
+      label: "Essencial",
       classe: "border-sky-400/25 bg-sky-500/10 text-sky-200",
     };
   }

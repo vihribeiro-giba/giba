@@ -57,7 +57,7 @@ export default function ProposalForm({ proposalId }: { proposalId?: string }) {
         supabase.from("clients").select("*").eq("user_id", user.id).order("nome"),
         listProposalTemplates(user.id),
       ]);
-      const clientRows = (clientsResult.data || []) as ProposalClient[];
+      const clientRows = (clientsResult.data || []).filter((client: any) => !client.archived_at) as ProposalClient[];
       setClients(clientRows);
       setTemplates(templateRows);
 

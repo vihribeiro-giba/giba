@@ -56,7 +56,7 @@ async function getOwnerConfiguration(admin: ReturnType<typeof adminClient>, owne
     company?.email,
     ownerEmail,
   );
-  const plan = String(subscription?.plano || "teste");
+  const plan = String(subscription?.plano || "essencial");
   let available = ACCESS_MODULES.filter((item) => !item.ownerOnly).map((item) => item.key);
   if (plan !== "owner") {
     const { data: features } = await admin.from("plan_features").select("modulo").eq("plano", plan).eq("ativo", true);

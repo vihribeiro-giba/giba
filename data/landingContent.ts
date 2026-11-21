@@ -1,6 +1,6 @@
 export const landingLinks = {
 whatsapp:
-"https://wa.me/5531993575969?text=Olá! Quero conhecer a Plataforma GIBA.",
+"https://wa.me/5531990915426?text=Olá! Quero conhecer a Plataforma GIBA.",
 login: "/login",
 assinatura: "/assinatura",
 instagram: "https://instagram.com/plataformagiba",
@@ -30,20 +30,20 @@ secondaryButton: "Entrar na Plataforma",
 export const planos = [
 {
 nome: "Essencial",
-valor: "109,90",
-descricao: "Ideal para artistas solo e bandas iniciantes",
+valor: "0,00",
+descricao: "Todos os módulos para começar gratuitamente, com limites de uso",
 popular: false,
 },
 {
 nome: "Profissional",
-valor: "209,90",
-descricao: "Ideal para bandas, produtores e equipes",
+valor: "299,90",
+descricao: "Acesso completo e ilimitado para bandas, produtores e equipes",
 popular: true,
 },
 {
 nome: "Expertise",
-valor: "359,90",
-descricao: "Gestão avançada para operações maiores",
+valor: "599,90",
+descricao: "Acesso ilimitado com consultoria e gestor dedicado GIBA",
 popular: false,
 },
 ]

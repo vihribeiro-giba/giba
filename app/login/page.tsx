@@ -6,7 +6,6 @@ import { ArrowLeft, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase";
 import { clearCollaboratorSession, collaboratorHome, storeCollaboratorSession } from "../../lib/access-session";
-import { createFreeTrialPeriod, FREE_TRIAL_DAYS } from "../../lib/trial";
 
 type ModoAuth = "login" | "recuperar";
 
@@ -84,16 +83,14 @@ async function garantirContaInicial(user: SupabaseUser) {
   }
 
   if (!assinaturaExistente) {
-    const { start: dataInicioTrial, end: dataFimTrial } = createFreeTrialPeriod();
-
     const { error: erroAssinatura } = await supabase.from("subscriptions").insert({
       user_id: user.id,
-      plano: "teste",
+      plano: "essencial",
       status: "ativo",
-      data_inicio: dataInicioTrial.toISOString(),
-      data_fim: dataFimTrial.toISOString(),
-      trial_dias: FREE_TRIAL_DAYS,
-      trial_finalizado: false,
+      data_inicio: new Date().toISOString(),
+      data_fim: null,
+      trial_dias: 0,
+      trial_finalizado: true,
       mercadopago_subscription_id: null,
     });
 

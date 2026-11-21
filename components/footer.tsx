@@ -14,9 +14,8 @@ const footerLinks = {
     { name: "Contato", href: whatsapp },
   ],
   legal: [
-    { name: "Termos de uso", href: whatsapp },
-    { name: "Privacidade", href: whatsapp },
-    { name: "Cookies", href: whatsapp },
+    { name: "Termos de Uso", href: "/termos-de-uso" },
+    { name: "Política de Privacidade", href: "/politica-de-privacidade" },
   ],
 }
 
@@ -88,14 +87,12 @@ export function Footer() {
               <ul className="space-y-2 sm:space-y-3">
                 {footerLinks.legal.map((link) => (
                   <li key={link.name}>
-                    <a
+                    <Link
                       href={link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
                       className="text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
                     >
                       {link.name}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>

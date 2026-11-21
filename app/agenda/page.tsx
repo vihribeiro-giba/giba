@@ -8,6 +8,8 @@ import WhatsAppMessageModal from "../../components/whatsapp/WhatsAppMessageModal
 import { supabase } from "../../lib/supabase"
 import { getAccountAuthUser } from "../../lib/access-session"
 import { getEventStatus, getStageConfig, EVENT_STAGE_ORDER } from "../../lib/eventStatus"
+import { planQuotaErrorMessage } from "../../lib/plan-quota"
+import { isMissingArchivedAtColumn } from "../../lib/database-compat"
 import {
   Search,
   CalendarDays,
@@ -369,8 +371,12 @@ export default function AgendaPage() {
   async function carregarClientes() {
     const user = await obterUsuarioLogado()
     if (!user) return setClientes([])
-    const { data, error } = await supabase
-      .from("clients").select("id, nome, celular").eq("user_id", user.id).order("nome", { ascending: true })
+    let result = await supabase
+      .from("clients").select("id, nome, celular").eq("user_id", user.id).is("archived_at", null).order("nome", { ascending: true })
+    if (isMissingArchivedAtColumn(result.error)) {
+      result = await supabase.from("clients").select("id, nome, celular").eq("user_id", user.id).order("nome", { ascending: true })
+    }
+    const { data, error } = result
     if (error) return setClientes([])
     setClientes(data || [])
   }
@@ -417,11 +423,20 @@ export default function AgendaPage() {
   async function carregarProducoesVinculadas() {
     const user = await obterUsuarioLogado()
     if (!user) return setProductionLinks([])
-    const { data, error } = await supabase
+    let result = await supabase
       .from("productions")
       .select("id,event_id,status")
       .eq("user_id", user.id)
+      .is("archived_at", null)
       .not("event_id", "is", null)
+    if (isMissingArchivedAtColumn(result.error)) {
+      result = await supabase
+        .from("productions")
+        .select("id,event_id,status")
+        .eq("user_id", user.id)
+        .not("event_id", "is", null)
+    }
+    const { data, error } = result
     if (error) {
       console.info("Produções vinculadas ainda não estão disponíveis para esta conta.")
       return setProductionLinks([])
@@ -559,11 +574,11 @@ export default function AgendaPage() {
 
     if (editandoId) {
       const { error } = await supabase.from("events").update(dados).eq("id", editandoId).eq("user_id", user.id)
-      if (error) return alert("Erro ao atualizar evento.")
+      if (error) return alert(planQuotaErrorMessage(error, "Erro ao atualizar evento."))
       await salvarVinculosEvento(editandoId)
     } else {
       const { data, error } = await supabase.from("events").insert(dados).select().single()
-      if (error || !data) return alert("Erro ao cadastrar evento.")
+      if (error || !data) return alert(planQuotaErrorMessage(error, "Erro ao cadastrar evento."))
       await salvarVinculosEvento(data.id)
     }
 

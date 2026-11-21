@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-type PlanoId = "essencial" | "profissional" | "expertise";
+type PlanoId = "profissional" | "expertise";
 
 type PlanoConfig = {
   nome: string;
@@ -9,17 +9,13 @@ type PlanoConfig = {
 };
 
 const PLANOS: Record<PlanoId, PlanoConfig> = {
-  essencial: {
-    nome: "Plano Essencial - Plataforma GIBA",
-    valor: 109.9,
-  },
   profissional: {
     nome: "Plano Profissional - Plataforma GIBA",
-    valor: 209.9,
+    valor: 299.9,
   },
   expertise: {
     nome: "Plano Expertise - Plataforma GIBA",
-    valor: 359.9,
+    valor: 599.9,
   },
 };
 

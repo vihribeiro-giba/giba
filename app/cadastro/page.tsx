@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { supabase } from "../../lib/supabase";
-import { createFreeTrialPeriod, FREE_TRIAL_DAYS } from "../../lib/trial";
 
 function obterRedirectUrl(path: string) {
   if (typeof window === "undefined") {
@@ -25,51 +24,7 @@ export default function CadastroPage() {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [mostrarConfirmacao, setMostrarConfirmacao] = useState(false);
   const [aguardandoConfirmacao, setAguardandoConfirmacao] = useState(false);
-
-  async function criarRegistrosIniciais(userId: string, nomeTratado: string, emailTratado: string) {
-    const { error: erroEmpresa } = await supabase.from("company_settings").insert({
-      user_id: userId,
-      nome_artistico: nomeTratado,
-      razao_social: "",
-      cnpj: "",
-      responsavel: "",
-      cpf: "",
-      email: emailTratado,
-      telefone: "",
-      endereco_completo: "",
-      cidade: "",
-      estado: "",
-      pix: "",
-      banco: "",
-      observacoes: "",
-      logo_url: "",
-    });
-
-    if (erroEmpresa) {
-      console.error("Erro ao criar configurações iniciais:", erroEmpresa);
-      return false;
-    }
-
-    const { start: dataInicioTrial, end: dataFimTrial } = createFreeTrialPeriod();
-
-    const { error: erroAssinatura } = await supabase.from("subscriptions").insert({
-      user_id: userId,
-      plano: "teste",
-      status: "ativo",
-      data_inicio: dataInicioTrial.toISOString(),
-      data_fim: dataFimTrial.toISOString(),
-      trial_dias: FREE_TRIAL_DAYS,
-      trial_finalizado: false,
-      mercadopago_subscription_id: null,
-    });
-
-    if (erroAssinatura) {
-      console.error("Erro ao criar assinatura inicial:", erroAssinatura);
-      return false;
-    }
-
-    return true;
-  }
+  const [aceitouTermos, setAceitouTermos] = useState(false);
 
   async function criarConta(e: React.FormEvent) {
     e.preventDefault();
@@ -105,55 +60,66 @@ export default function CadastroPage() {
       return;
     }
 
+    if (!aceitouTermos) {
+      setErro("Leia e aceite os Termos de Uso e a Política de Privacidade para criar sua conta.");
+      return;
+    }
+
     setCarregando(true);
 
-    const { data, error } = await supabase.auth.signUp({
-      email: emailTratado,
-      password: senha,
-      options: {
-        emailRedirectTo: obterRedirectUrl("/login?confirmed=true"),
-        data: {
-          nome_artistico: nomeTratado,
-          nome: nomeTratado,
-        },
-      },
-    });
+    let resposta: Response;
+    let data: {
+      error?: string;
+      email_confirmation_required?: boolean;
+      session?: { access_token: string; refresh_token: string } | null;
+    };
 
-    if (error) {
-      console.error("Erro ao criar usuário:", error);
-      const mensagem = error.message.toLowerCase();
+    try {
+      resposta = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: nomeTratado,
+          email: emailTratado,
+          password: senha,
+          accepted: aceitouTermos,
+        }),
+      });
+      data = await resposta.json();
+    } catch (error) {
+      console.error("Erro ao solicitar criação da conta:", error);
+      setErro("Não foi possível conectar ao servidor para criar sua conta.");
+      setCarregando(false);
+      return;
+    }
+
+    if (!resposta.ok) {
+      const mensagem = String(data.error || "").toLowerCase();
       if (mensagem.includes("already") || mensagem.includes("registered") || mensagem.includes("exists")) {
         setErro("Este e-mail já possui uma conta. Tente fazer login.");
       } else if (mensagem.includes("password")) {
         setErro("A senha precisa ter pelo menos 6 caracteres.");
       } else {
-        setErro("Não foi possível criar sua conta agora. Tente novamente.");
+        setErro(data.error || "Não foi possível criar sua conta agora. Tente novamente.");
       }
       setCarregando(false);
       return;
     }
 
-    const user = data.user;
-
-    if (!user) {
-      setErro("Não foi possível criar sua conta agora. Tente novamente.");
-      setCarregando(false);
-      return;
-    }
-
-    if (!data.session) {
+    if (data.email_confirmation_required) {
       setAguardandoConfirmacao(true);
       setSucesso("Enviamos um link de confirmação para o seu e-mail.");
       setCarregando(false);
       return;
     }
 
-    const registrosCriados = await criarRegistrosIniciais(user.id, nomeTratado, emailTratado);
-
-    if (!registrosCriados) {
-      setErro("Conta criada, mas houve erro ao preparar suas configurações iniciais.");
-      setCarregando(false);
-      return;
+    if (data.session) {
+      const { error: sessionError } = await supabase.auth.setSession(data.session);
+      if (sessionError) {
+        setErro("Conta criada, mas não foi possível iniciar a sessão. Faça login para continuar.");
+        setCarregando(false);
+        return;
+      }
     }
 
     setSucesso("Conta criada com sucesso. Redirecionando...");
@@ -220,7 +186,7 @@ export default function CadastroPage() {
           <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-300">
             {aguardandoConfirmacao
               ? "Enviamos um link de confirmação para o seu e-mail. Acesse sua caixa de entrada para ativar sua conta."
-              : `Crie sua conta e aproveite ${FREE_TRIAL_DAYS} dias grátis para organizar sua carreira artística.`}
+              : "Crie sua conta gratuitamente e organize sua carreira artística com todos os módulos da Plataforma GIBA."}
           </p>
         </div>
 
@@ -306,11 +272,31 @@ export default function CadastroPage() {
               }
             />
 
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition hover:bg-white/[0.06]">
+              <input
+                type="checkbox"
+                checked={aceitouTermos}
+                onChange={(event) => setAceitouTermos(event.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-violet-500"
+              />
+              <span className="text-xs font-semibold leading-5 text-slate-300">
+                Li e aceito os{" "}
+                <Link href="/termos-de-uso" target="_blank" className="font-black text-sky-300 underline underline-offset-2">
+                  Termos de Uso
+                </Link>{" "}
+                e declaro ciência da{" "}
+                <Link href="/politica-de-privacidade" target="_blank" className="font-black text-sky-300 underline underline-offset-2">
+                  Política de Privacidade
+                </Link>
+                .
+              </span>
+            </label>
+
             <Feedback erro={erro} sucesso={sucesso} />
 
             <button
               type="submit"
-              disabled={carregando}
+              disabled={carregando || !aceitouTermos}
               className="mt-1 h-12 rounded-[16px] bg-gradient-to-r from-violet-600 to-sky-500 text-sm font-black text-white shadow-[0_18px_36px_rgba(139,53,255,0.24)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70"
             >
               {carregando ? "Criando conta..." : "Criar conta no GIBA"}

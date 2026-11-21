@@ -7,6 +7,7 @@ import AppLayout from "../../components/AppLayout";
 import WhatsAppMessageModal from "../../components/whatsapp/WhatsAppMessageModal";
 import { supabase } from "../../lib/supabase";
 import { getAccountAuthUser } from "../../lib/access-session";
+import { isMissingArchivedAtColumn } from "../../lib/database-compat";
 import {
   Users,
   Cake,
@@ -314,11 +315,22 @@ export default function ClientesPage() {
       return;
     }
 
-    const { data, error } = await supabase
+    let result = await supabase
       .from("clients")
       .select("*")
       .eq("user_id", user.id)
+      .is("archived_at", null)
       .order("created_at", { ascending: false });
+
+    if (isMissingArchivedAtColumn(result.error)) {
+      result = await supabase
+        .from("clients")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+    }
+
+    const { data, error } = result;
 
     if (error) {
       console.error("[v0] Erro ao carregar clientes:", error);

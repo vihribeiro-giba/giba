@@ -20,6 +20,7 @@ import PlanProtectedRoute from "../../components/PlanProtectedRoute";
 import GibaSelect from "../../components/GibaSelect";
 import { supabase } from "../../lib/supabase";
 import { getAccountAuthUser } from "../../lib/access-session";
+import { isMissingArchivedAtColumn } from "../../lib/database-compat";
 
 type Item = {
   id: number;
@@ -127,11 +128,22 @@ export default function CalculadoraShowPage() {
     const user = await obterUsuarioLogado();
     if (!user) return;
 
-    const { data, error } = await supabase
+    let result = await supabase
       .from("show_calculations")
       .select("*")
       .eq("user_id", user.id)
+      .is("archived_at", null)
       .order("created_at", { ascending: false });
+
+    if (isMissingArchivedAtColumn(result.error)) {
+      result = await supabase
+        .from("show_calculations")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+    }
+
+    const { data, error } = result;
 
     if (error) {
       console.error("Erro ao carregar orçamentos:", error);

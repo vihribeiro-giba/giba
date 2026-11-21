@@ -7,6 +7,8 @@ import ContractDocumentPreview from "../../components/contratos/ContractDocument
 import ContractEventSelect, { type ContractEventOption } from "../../components/contratos/ContractEventSelect";
 import { supabase } from "../../lib/supabase";
 import { getAccountAuthUser } from "../../lib/access-session";
+import { planQuotaErrorMessage } from "../../lib/plan-quota";
+import { isMissingArchivedAtColumn } from "../../lib/database-compat";
 import {
   buildContractText,
   normalizeContractTopics,
@@ -185,10 +187,15 @@ function ContratosContent() {
       .eq("user_id", user.id)
       .order("event_date", { ascending: true });
 
-    const clientesRes = await supabase
+    let clientesRes = await supabase
       .from("clients")
       .select("*")
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      .is("archived_at", null);
+
+    if (isMissingArchivedAtColumn(clientesRes.error)) {
+      clientesRes = await supabase.from("clients").select("*").eq("user_id", user.id);
+    }
 
     const empresaRes = await supabase
       .from("company_settings")
@@ -786,7 +793,7 @@ function ContratosContent() {
       console.error("Objeto enviado:", payload);
       console.error("Erro completo:", error);
       console.groupEnd();
-      alert("Não foi possível criar o contrato. Consulte o console para ver os detalhes do Supabase.");
+      alert(planQuotaErrorMessage(error, "Não foi possível criar o contrato. Consulte o console para ver os detalhes do Supabase."));
       return;
     }
 

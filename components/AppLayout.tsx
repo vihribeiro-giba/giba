@@ -7,7 +7,6 @@ import { supabase } from "../lib/supabase";
 import NotificationBell from "./notificacoes/NotificationBell";
 import { ACCESS_MODULES, type AccessModuleKey } from "../lib/access-modules";
 import { clearCollaboratorSession, resolveAccessContext, type CollaboratorAccessSession } from "../lib/access-session";
-import { FREE_TRIAL_DAYS } from "../lib/trial";
 
 import {
   LayoutDashboard,
@@ -99,7 +98,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
     if (data) {
       setAssinatura(data as AssinaturaResumo);
-      const plan = String(data.plano || "teste");
+      const plan = String(data.plano || "essencial");
       if (plan === "owner") {
         setVisibleModules(ACCESS_MODULES.filter((item) => item.key !== "agenda_colaborador").map((item) => item.key));
       } else {
@@ -151,7 +150,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (collaborator) return collaborator.funcao || "Colaborador";
     if (!plano) return "Sem plano";
 
-    if (plano === "teste") return `Teste grátis (${FREE_TRIAL_DAYS} dias)`;
+    if (plano === "teste") return "Essencial";
     if (plano === "essencial") return "Essencial";
     if (plano === "profissional") return "Profissional";
     if (plano === "expertise") return "Expertise";

@@ -96,7 +96,7 @@ export default function ColaboradoresPage() {
       setAvailableModules(modules);
       return;
     }
-    const { data: features } = await supabase.from("plan_features").select("modulo").eq("plano", subscription?.plano || "teste").eq("ativo", true);
+    const { data: features } = await supabase.from("plan_features").select("modulo").eq("plano", subscription?.plano || "essencial").eq("ativo", true);
     const enabledFeatures = new Set((features || []).map((item) => String(item.modulo)));
     const modules = selectable.filter((item) => !item.planFeature || enabledFeatures.has(item.planFeature)).map((item) => item.key);
     setAvailableModules(modules);

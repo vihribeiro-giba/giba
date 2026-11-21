@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { supabase } from "../../lib/supabase"
 import { getAccountAuthUser } from "../../lib/access-session"
-import { FREE_TRIAL_DAYS } from "../../lib/trial"
 import type {
   GibaNotification,
   GibaNotificationStatus,
@@ -151,7 +150,7 @@ export default function useGibaNotifications() {
           (recurringResult.data || []) as Row[],
           (receivablesResult.data || []) as Row[],
         ),
-        ...buildClientNotifications((clientsResult.data || []) as Row[]),
+        ...buildClientNotifications(((clientsResult.data || []) as Row[]).filter((client) => !client.archived_at)),
         ...buildSubscriptionNotifications((subscriptionResult.data || []) as Row[]),
       ]
 
@@ -615,18 +614,6 @@ function buildSubscriptionNotifications(subscriptions: Row[]): GibaNotification[
       actionUrl: "/assinatura",
       actionLabel: "Regularizar plano",
       overdue: true,
-    })
-  } else if (subscription.plano === "teste" && days !== null && days >= 0 && days <= 7) {
-    notifications.push({
-      id: `subscription-trial-${subscription.id}-${dateKey(endDate!)}`,
-      module: "assinatura",
-      title: `Teste grátis de ${FREE_TRIAL_DAYS} dias perto do fim`,
-      description: days === 0 ? "Seu teste termina hoje." : `Seu teste termina em ${days} dia(s).`,
-      date: dateKey(endDate!),
-      priority: days <= 2 ? "media" : "baixa",
-      status: "nova",
-      actionUrl: "/assinatura",
-      actionLabel: "Escolher plano",
     })
   } else if (status.includes("ativo")) {
     notifications.push({

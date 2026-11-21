@@ -1,5 +1,6 @@
 import { resolveAccessContext } from "../access-session";
 import { supabase } from "../supabase";
+import { isMissingArchivedAtColumn } from "../database-compat";
 import type {
   Production,
   ProductionActivity,
@@ -35,7 +36,11 @@ export async function getProductionAccount() {
 
 export async function listProductions() {
   const context = await requireContext();
-  const { data, error } = await supabase.from("productions").select("*").eq("user_id", context.accountUserId).order("event_date", { ascending: true, nullsFirst: false });
+  let result = await supabase.from("productions").select("*").eq("user_id", context.accountUserId).is("archived_at", null).order("event_date", { ascending: true, nullsFirst: false });
+  if (isMissingArchivedAtColumn(result.error)) {
+    result = await supabase.from("productions").select("*").eq("user_id", context.accountUserId).order("event_date", { ascending: true, nullsFirst: false });
+  }
+  const { data, error } = result;
   if (error) throw error;
   return (data || []) as Production[];
 }

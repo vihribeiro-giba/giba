@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import AppLayout from "../../components/AppLayout";
 import { supabase } from "../../lib/supabase";
 import { getAccountAuthUser } from "../../lib/access-session";
+import { isMissingArchivedAtColumn } from "../../lib/database-compat";
 import {
   CalendarDays,
   DollarSign,
@@ -137,11 +138,20 @@ export default function DashboardPage() {
       .eq("user_id", user.id)
       .order("event_date", { ascending: true });
 
-    const clientesRes = await supabase
+    let clientesRes = await supabase
       .from("clients")
       .select("*")
       .eq("user_id", user.id)
+      .is("archived_at", null)
       .order("created_at", { ascending: false });
+
+    if (isMissingArchivedAtColumn(clientesRes.error)) {
+      clientesRes = await supabase
+        .from("clients")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+    }
 
     const financeiroRes = await supabase
       .from("finance")

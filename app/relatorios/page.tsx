@@ -34,6 +34,7 @@ import type {
 import { getEventStatus } from "../../lib/eventStatus";
 import { supabase } from "../../lib/supabase";
 import { getAccountAuthUser } from "../../lib/access-session";
+import { isMissingArchivedAtColumn } from "../../lib/database-compat";
 
 const filtrosPadrao: FiltrosRelatorioState = {
   periodo: "30dias",
@@ -83,7 +84,10 @@ export default function RelatoriosPage() {
 
     const eventosRes = await supabase.from("events").select("*").eq("user_id", user.id);
     const financeRes = await supabase.from("finance").select("*").eq("user_id", user.id);
-    const clientesRes = await supabase.from("clients").select("*").eq("user_id", user.id);
+    let clientesRes = await supabase.from("clients").select("*").eq("user_id", user.id).is("archived_at", null);
+    if (isMissingArchivedAtColumn(clientesRes.error)) {
+      clientesRes = await supabase.from("clients").select("*").eq("user_id", user.id);
+    }
 
     if (eventosRes.error) {
       console.error("Erro ao carregar eventos dos relatórios:", eventosRes.error);
@@ -210,7 +214,25 @@ export default function RelatoriosPage() {
   const colaboradoresRanking = limitar(agruparContagem(financeiroColaboradores, (item) => nomeColaborador(item)), 10);
   const colaboradoresPagamentos = limitar(agruparSoma(financeiroColaboradores, (item) => nomeColaborador(item), (item) => valorNumerico(item.amount)), 10);
 
-  function exportarPDF() {
+  async function registrarExportacao(formato: "pdf" | "excel") {
+    const { error } = await supabase.rpc("giba_register_report_export", {
+      export_format: formato,
+      report_year: new Date().getFullYear(),
+    });
+
+    if (!error) return true;
+
+    const limiteAtingido = String(error.message || "").includes("GIBA_QUOTA:reports");
+    alert(
+      limiteAtingido
+        ? "O plano Essencial permite 1 relatório por ano. No Profissional e no Expertise, os relatórios são ilimitados."
+        : "Não foi possível registrar a exportação do relatório.",
+    );
+    return false;
+  }
+
+  async function exportarPDF() {
+    if (!(await registrarExportacao("pdf"))) return;
     const doc = new jsPDF();
 
     doc.setFontSize(18);
@@ -253,7 +275,8 @@ export default function RelatoriosPage() {
     doc.save("relatorio-giba.pdf");
   }
 
-  function exportarExcel() {
+  async function exportarExcel() {
+    if (!(await registrarExportacao("excel"))) return;
     const linhas = [
       ["Indicador", "Valor"],
       ["Período", periodoAtual.rotulo],

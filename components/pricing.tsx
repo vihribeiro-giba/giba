@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button"
 import { Check } from "lucide-react"
-import { FREE_TRIAL_DAYS } from "@/lib/trial"
 
 const whatsapp =
   "https://wa.me/5531990915426?text=Olá!%20Quero%20assinar%20a%20Plataforma%20GIBA."
@@ -8,17 +7,16 @@ const whatsapp =
 const plans = [
   {
     name: "Essencial",
-    description: "Para artistas e bandas que querem sair das planilhas.",
-    price: "109,90",
-    period: "/mês",
+    description: "Para começar a organizar toda a operação sem mensalidade.",
+    price: "0,00",
+    period: " para sempre",
     features: [
-      "Dashboard",
-      "Clientes",
-      "Agenda",
-      "Financeiro",
-      "Formatos",
-      "Contratos",
-      "Configurações",
+      "Todos os módulos da plataforma",
+      "10 eventos e 10 contratos por mês",
+      "30 clientes e CRM com 10 cadastros",
+      "1 colaborador e 2 formatos de show",
+      "Financeiro até R$ 30 mil por mês",
+      "Rotação segura com lixeira por 30 dias",
     ],
     cta: "Começar Agora",
     popular: false,
@@ -26,33 +24,31 @@ const plans = [
   {
     name: "Profissional",
     description: "Para quem já tem equipe e precisa de mais controle.",
-    price: "209,90",
+    price: "299,90",
     period: "/mês",
     features: [
-      "Tudo do Essencial",
-      "Relatórios",
-      "Calculadora de Show",
-      "Colaboradores",
-      "Agenda Colaborador",
-      "Mais controle da operação",
-      "Ideal para bandas em crescimento",
+      "Todos os módulos sem limites",
+      "Eventos, clientes e contratos ilimitados",
+      "CRM, propostas e produção ilimitados",
+      "Equipe e formatos ilimitados",
+      "Financeiro sem limite mensal",
+      "Relatórios e cálculos ilimitados",
     ],
     cta: "Começar Agora",
     popular: true,
   },
   {
     name: "Expertise",
-    description: "Para operações artísticas que precisam de recursos avançados.",
-    price: "359,90",
+    description: "Para quem quer a plataforma completa com gestão acompanhada pela GIBA.",
+    price: "599,90",
     period: "/mês",
     features: [
-      "Tudo do Profissional",
-      "Módulos avançados",
-      "CRM completo",
-      "Gestão de Eventos",
+      "Tudo do Profissional, sem limites",
+      "Consultoria especializada GIBA",
+      "Gestor dedicado da plataforma",
+      "Gestão assistida das informações",
+      "Acesso separado, seguro e auditável",
       "Suporte prioritário",
-      "Recursos premium planejados",
-      "Novidades em primeira mão",
     ],
     cta: "Começar Agora",
     popular: false,
@@ -76,7 +72,7 @@ export function Pricing() {
             </span>
           </h2>
           <p className="mt-3 text-sm text-muted-foreground sm:mt-4 sm:text-base">
-            Comece grátis por {FREE_TRIAL_DAYS} dias. Cancele quando quiser.
+            Comece no Essencial gratuitamente e evolua quando precisar de uso ilimitado.
           </p>
         </div>
 

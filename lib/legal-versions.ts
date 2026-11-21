@@ -1,0 +1,5 @@
+export const LEGAL_TERMS_VERSION = "1.0.0";
+export const LEGAL_PRIVACY_VERSION = "1.0.0";
+export const LEGAL_EFFECTIVE_DATE = "21 de novembro de 2026";
+export const LEGAL_TERMS_FINGERPRINT = "7cce1a2c6512a15620896b30d3eca1c31cda5e39eea96fad39127b17a97ac57f";
+export const LEGAL_PRIVACY_FINGERPRINT = "8894b915b4df9aac2b041897f6e73946aa69182cdb7b6157034f535d1fc9ab63";

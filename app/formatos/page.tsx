@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import AppLayout from "../../components/AppLayout";
 import { supabase } from "../../lib/supabase";
 import { getAccountAuthUser } from "../../lib/access-session";
+import { planQuotaErrorMessage } from "../../lib/plan-quota";
 import {
   createShowFormatPdfUrl,
   downloadShowFormatPdf,
@@ -39,6 +40,8 @@ function formatarTamanho(bytes?: number | null) {
 }
 
 function mensagemErro(error: unknown) {
+  const quotaMessage = planQuotaErrorMessage(error, "");
+  if (quotaMessage) return quotaMessage;
   if (error instanceof Error) return error.message;
   if (error && typeof error === "object" && "message" in error) return String(error.message);
   return "Não foi possível concluir a operação.";
