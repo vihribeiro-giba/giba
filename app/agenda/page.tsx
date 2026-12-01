@@ -5,6 +5,7 @@ import PlanProtectedRoute from "../../components/PlanProtectedRoute"
 import { useEffect, useMemo, useRef, useState } from "react"
 import AppLayout from "../../components/AppLayout"
 import WhatsAppMessageModal from "../../components/whatsapp/WhatsAppMessageModal"
+import AgendaDateLabels, { agendaLabelBackground, agendaLabelKinds, type AgendaDateLabel } from "../../components/agenda/AgendaDateLabels"
 import { supabase } from "../../lib/supabase"
 import { getAccountAuthUser } from "../../lib/access-session"
 import { getEventStatus, getStageConfig, EVENT_STAGE_ORDER } from "../../lib/eventStatus"
@@ -34,6 +35,7 @@ import {
   ArrowRight,
   MessageCircle,
   ClipboardCheck,
+  Tag,
 } from "lucide-react"
 
 type Cliente = { id: string; nome: string; celular?: string | null; telefone?: string | null }
@@ -279,6 +281,13 @@ export default function AgendaPage() {
   const [mesAtual, setMesAtual] = useState(hoje.getMonth())
   const [anoAtual, setAnoAtual] = useState(hoje.getFullYear())
   const [diaSelecionado, setDiaSelecionado] = useState(hojeStr)
+  const [dataNovaEtiqueta, setDataNovaEtiqueta] = useState<string | null>(null)
+  const [versaoEtiquetas, setVersaoEtiquetas] = useState(0)
+  const [consultaEtiquetas, setConsultaEtiquetas] = useState<{
+    chave: string
+    dados: AgendaDateLabel[]
+    erro: boolean
+  } | null>(null)
   const [formModalAberto, setFormModalAberto] = useState(false)
 
   // Campos do formulário
@@ -317,6 +326,52 @@ export default function AgendaPage() {
     for (let dia = 1; dia <= totalDias; dia++) dias.push(dia)
     return dias
   }, [mesAtual, anoAtual])
+
+  const inicioMesEtiquetas = ymd(new Date(anoAtual, mesAtual, 1))
+  const fimMesEtiquetas = ymd(new Date(anoAtual, mesAtual + 1, 1))
+  const diaForaDoMes = diaSelecionado && !diaSelecionado.startsWith(inicioMesEtiquetas.slice(0, 7))
+    ? diaSelecionado
+    : ""
+  const chaveEtiquetas = `${inicioMesEtiquetas}:${diaForaDoMes}:${versaoEtiquetas}`
+  const etiquetasCarregadas = consultaEtiquetas?.chave === chaveEtiquetas
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const intervalo = `and(label_date.gte.${inicioMesEtiquetas},label_date.lt.${fimMesEtiquetas})`
+    const filtro = diaForaDoMes ? `${intervalo},label_date.eq.${diaForaDoMes}` : intervalo
+
+    async function carregarEtiquetas() {
+      try {
+        const { data, error } = await supabase.from("agenda_date_labels")
+          .select("id, label_date, title, kind, color")
+          .or(filtro)
+          .order("created_at")
+          .order("id")
+          .abortSignal(controller.signal)
+
+        if (!controller.signal.aborted) {
+          setConsultaEtiquetas({ chave: chaveEtiquetas, dados: (data ?? []) as AgendaDateLabel[], erro: !!error })
+        }
+      } catch {
+        if (!controller.signal.aborted) setConsultaEtiquetas({ chave: chaveEtiquetas, dados: [], erro: true })
+      }
+    }
+
+    void carregarEtiquetas()
+    return () => controller.abort()
+  }, [chaveEtiquetas, inicioMesEtiquetas, fimMesEtiquetas, diaForaDoMes])
+
+  const etiquetasPorDia = useMemo(() => {
+    const mapa = new Map<string, AgendaDateLabel[]>()
+    if (etiquetasCarregadas) {
+      for (const etiqueta of consultaEtiquetas.dados) {
+        const etiquetas = mapa.get(etiqueta.label_date) ?? []
+        etiquetas.push(etiqueta)
+        mapa.set(etiqueta.label_date, etiquetas)
+      }
+    }
+    return mapa
+  }, [consultaEtiquetas, etiquetasCarregadas])
 
   useEffect(() => {
     carregarClientes()
@@ -940,15 +995,34 @@ export default function AgendaPage() {
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={abrirNovoEvento}
-              style={{ ...primaryButton, justifyContent: "center" }}
-            >
-              <Plus size={17} />
-              Novo Evento
-            </button>
+            <div style={toolbarActions}>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setDataNovaEtiqueta(diaSelecionado || hojeStr)}
+                style={newLabelButton}
+              >
+                <Tag size={16} aria-hidden="true" />
+                Adicionar Etiqueta
+              </button>
+              <button
+                type="button"
+                onClick={abrirNovoEvento}
+                style={{ ...primaryButton, justifyContent: "center" }}
+              >
+                <Plus size={17} aria-hidden="true" />
+                Novo Evento
+              </button>
+            </div>
           </div>
+
+          {dataNovaEtiqueta && (
+            <AgendaDateLabels
+              date={dataNovaEtiqueta}
+              onClose={() => setDataNovaEtiqueta(null)}
+              onChange={() => setVersaoEtiquetas((versao) => versao + 1)}
+            />
+          )}
 
           {/* ===== MÉTRICAS ===== */}
           <div style={isMobile ? mobileMetricsGrid : metricsGrid}>
@@ -1013,16 +1087,34 @@ export default function AgendaPage() {
                     const ehHoje = dataStr === hojeStr
                     const selecionado = dataStr === diaSelecionado
                     const primeiro = doDia[0]
+                    const etiquetas = etiquetasPorDia.get(dataStr) ?? []
+                    const primeiraEtiqueta = etiquetas[0]
                     return (
                       <button
                         key={dataStr}
-                        onClick={() => setDiaSelecionado(dataStr)}
+                        onClick={() => {
+                          jaAutoSelecionou.current = true
+                          setDiaSelecionado(dataStr)
+                        }}
                         style={{
                           ...(isMobile ? mobileDayCell : dayCell),
                           ...(selecionado ? dayCellSelected : {}),
                         }}
                       >
-                        <span style={{ ...dayNumber, ...(ehHoje ? dayNumberToday : {}) }}>{dia}</span>
+                        <span style={dayHeading}>
+                          <span style={{ ...dayNumber, flexShrink: 0, ...(ehHoje ? dayNumberToday : {}) }}>{dia}</span>
+                          {primeiraEtiqueta && (
+                            <span style={calendarLabelSlot}>
+                              <span
+                                title={etiquetas.map((item) => `${agendaLabelKinds[item.kind].label}: ${item.title}`).join("\n")}
+                                style={{ ...calendarLabel, background: agendaLabelBackground(primeiraEtiqueta.kind, primeiraEtiqueta.color) }}
+                              >
+                                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{primeiraEtiqueta.title}</span>
+                                {etiquetas.length > 1 && <span style={{ flexShrink: 0 }}>+{etiquetas.length - 1}</span>}
+                              </span>
+                            </span>
+                          )}
+                        </span>
                         {primeiro && (
                           <div
                             onClick={(ev) => {
@@ -1110,6 +1202,17 @@ export default function AgendaPage() {
                   </div>
                   <span style={countBadge}>{eventosDoDiaSelecionado.length}</span>
                 </div>
+
+                {diaSelecionado && (
+                  <AgendaDateLabels
+                    key={diaSelecionado}
+                    date={diaSelecionado}
+                    labels={etiquetasPorDia.get(diaSelecionado) ?? []}
+                    loading={!etiquetasCarregadas}
+                    loadError={etiquetasCarregadas && consultaEtiquetas.erro}
+                    onChange={() => setVersaoEtiquetas((versao) => versao + 1)}
+                  />
+                )}
 
                 <div style={eventosDoDiaList}>
                   {eventosDoDiaSelecionado.length === 0 && (
@@ -2139,6 +2242,19 @@ const primaryButton: React.CSSProperties = {
   cursor: "pointer",
   boxShadow: "0 14px 30px rgba(139,53,255,0.30)",
 }
+const toolbarActions: React.CSSProperties = {
+  display: "flex",
+  flexWrap: "wrap",
+  gap: 8,
+}
+const newLabelButton: React.CSSProperties = {
+  ...primaryButton,
+  justifyContent: "center",
+  border: "1px solid rgba(255,255,255,0.12)",
+  background: "rgba(255,255,255,0.05)",
+  boxShadow: "none",
+  paddingInline: 12,
+}
 const dangerButton: React.CSSProperties = {
   padding: "11px 18px",
   borderRadius: 14,
@@ -2238,6 +2354,7 @@ const emptyCell: React.CSSProperties = {
 };
 const dayCell: React.CSSProperties = {
   minHeight: 96,
+  minWidth: 0,
   borderRadius: 14,
   border: "1px solid rgba(255,255,255,0.07)",
   background: "rgba(255,255,255,0.02)",
@@ -2248,6 +2365,34 @@ const dayCell: React.CSSProperties = {
   cursor: "pointer",
   textAlign: "left",
   color: "#fff",
+}
+const dayHeading: React.CSSProperties = {
+  display: "flex",
+  gap: 4,
+  minWidth: 0,
+}
+const calendarLabelSlot: React.CSSProperties = {
+  position: "relative",
+  flex: 1,
+  minWidth: 0,
+}
+const calendarLabel: React.CSSProperties = {
+  position: "absolute",
+  top: "50%",
+  left: 0,
+  transform: "translateY(-50%)",
+  display: "flex",
+  gap: 3,
+  maxWidth: "100%",
+  boxSizing: "border-box",
+  overflow: "hidden",
+  padding: "2px 4px",
+  borderRadius: 5,
+  color: "#fff",
+  fontSize: 10,
+  lineHeight: "12px",
+  fontWeight: 700,
+  whiteSpace: "nowrap",
 }
 const dayCellSelected: React.CSSProperties = {
   border: "1.5px solid #00AAFF",
