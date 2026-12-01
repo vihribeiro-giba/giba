@@ -1088,7 +1088,7 @@ export default function AgendaPage() {
                     const selecionado = dataStr === diaSelecionado
                     const primeiro = doDia[0]
                     const etiquetas = etiquetasPorDia.get(dataStr) ?? []
-                    const primeiraEtiqueta = etiquetas[0]
+                    const etiquetasVisiveis = etiquetas.slice(0, 2)
                     return (
                       <button
                         key={dataStr}
@@ -1103,14 +1103,25 @@ export default function AgendaPage() {
                       >
                         <span style={dayHeading}>
                           <span style={{ ...dayNumber, flexShrink: 0, ...(ehHoje ? dayNumberToday : {}) }}>{dia}</span>
-                          {primeiraEtiqueta && (
+                          {etiquetasVisiveis.length > 0 && (
                             <span style={calendarLabelSlot}>
                               <span
                                 title={etiquetas.map((item) => `${agendaLabelKinds[item.kind].label}: ${item.title}`).join("\n")}
-                                style={{ ...calendarLabel, background: agendaLabelBackground(primeiraEtiqueta.kind, primeiraEtiqueta.color) }}
+                                style={calendarLabelStack}
                               >
-                                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{primeiraEtiqueta.title}</span>
-                                {etiquetas.length > 1 && <span style={{ flexShrink: 0 }}>+{etiquetas.length - 1}</span>}
+                                {etiquetasVisiveis.map((etiqueta) => (
+                                  <span
+                                    key={etiqueta.id}
+                                    style={{
+                                      ...calendarLabel,
+                                      background: agendaLabelBackground(etiqueta.kind, etiqueta.color),
+                                      fontSize: `clamp(8px, ${145 / Math.max(1, etiqueta.title.length)}cqi, 10px)`,
+                                      lineHeight: etiquetasVisiveis.length === 2 ? "11px" : "15px",
+                                    }}
+                                  >
+                                    {etiqueta.title}
+                                  </span>
+                                ))}
                               </span>
                             </span>
                           )}
@@ -2375,22 +2386,30 @@ const calendarLabelSlot: React.CSSProperties = {
   position: "relative",
   flex: 1,
   minWidth: 0,
+  containerType: "inline-size",
 }
-const calendarLabel: React.CSSProperties = {
+// The stack doesn't contribute to the height or width of the calendar cell.
+const calendarLabelStack: React.CSSProperties = {
   position: "absolute",
   top: "50%",
   left: 0,
+  right: 0,
   transform: "translateY(-50%)",
-  display: "flex",
-  gap: 3,
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  justifyItems: "start",
+  gap: 1,
+}
+const calendarLabel: React.CSSProperties = {
   maxWidth: "100%",
+  minWidth: 0,
   boxSizing: "border-box",
   overflow: "hidden",
-  padding: "2px 4px",
+  textOverflow: "ellipsis",
+  paddingInline: 3,
   borderRadius: 5,
   color: "#fff",
   fontSize: 10,
-  lineHeight: "12px",
   fontWeight: 700,
   whiteSpace: "nowrap",
 }
